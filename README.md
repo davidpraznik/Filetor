@@ -2,6 +2,10 @@
   <img src="docs/filetor-social-preview-v3.png" alt="Filetor, a dual-pane file manager for macOS" width="100%">
 </p>
 
+<p>
+  <a href="https://macnative.io/apps/filetor?utm_source=macnative-badge&utm_medium=referral" target="_blank" rel="noopener"><img src="https://macnative.io/badge?kind=listed&theme=default&slug=filetor" alt="Listed on MacNative" width="212" height="58" /></a>
+</p>
+
 # Filetor
 
 Filetor is a free, open source dual-pane file manager for macOS, written in Swift and SwiftUI. Two folders side by side, one toolbar you can shape yourself, and a set of tools that macOS Finder does not have.
@@ -164,10 +168,6 @@ Filetor works on real files: it copies, moves, renames and trashes them. Keep ba
 ## About
 
 I am David Praznik, a UX/UI and product designer. Filetor started as a tool for my own needs and I am sharing it as it is. It is open source under the MIT licence. If you find a bug or miss something, open an [issue](https://github.com/davidpraznik/Filetor/issues).
-
-<p>
-  <a href="https://macnative.io/apps/filetor?utm_source=macnative-badge&utm_medium=referral" target="_blank" rel="noopener"><img src="https://macnative.io/badge?kind=listed&theme=default&slug=filetor" alt="Listed on MacNative" width="212" height="58" /></a>
-</p>
 
 ## My other apps
 
