@@ -165,6 +165,10 @@ Filetor works on real files: it copies, moves, renames and trashes them. Keep ba
 
 I am David Praznik, a UX/UI and product designer. Filetor started as a tool for my own needs and I am sharing it as it is. It is open source under the MIT licence. If you find a bug or miss something, open an [issue](https://github.com/davidpraznik/Filetor/issues).
 
+<p align="center">
+  <a href="https://macnative.io/apps/filetor?utm_source=macnative-badge&utm_medium=referral" target="_blank" rel="noopener"><img src="https://macnative.io/badge?kind=listed&theme=default&slug=filetor" alt="Listed on MacNative" width="212" height="58" /></a>
+</p>
+
 ## My other apps
 
 Filetor includes the functions of these two apps. They remain available as separate apps:
