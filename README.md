@@ -2,10 +2,6 @@
   <img src="docs/filetor-social-preview-v3.png" alt="Filetor, a dual-pane file manager for macOS" width="100%">
 </p>
 
-<p align="center">
-  <img src="docs/filetor-window-v1.png" alt="Filetor with two panes, sidebar and toolbar" width="100%">
-</p>
-
 # Filetor
 
 Filetor is a free, open source dual-pane file manager for macOS, written in Swift and SwiftUI. Two folders side by side, one toolbar you can shape yourself, and a set of tools that macOS Finder does not have.
@@ -13,6 +9,10 @@ Filetor is a free, open source dual-pane file manager for macOS, written in Swif
 I made it for my own work, where I move and compare files between folders, disks and network drives all day.
 
 Filetor also includes the functions of my two other apps, [Konverter](https://github.com/davidpraznik/Konverter) (convert, optimize and clean images) and [Archivator](https://github.com/davidpraznik/Archivator) (compress and extract archives), so that the file work I do as a UX/UI designer happens in one app. Konverter and Archivator remain separate apps.
+
+<p align="center">
+  <img src="docs/filetor-window-v1.png" alt="Filetor with two panes, sidebar and toolbar" width="100%">
+</p>
 
 ## Search with a sentence
 
