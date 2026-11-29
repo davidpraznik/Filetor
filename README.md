@@ -2,6 +2,10 @@
   <img src="docs/filetor-social-preview-v3.png" alt="Filetor, a dual-pane file manager for macOS" width="100%">
 </p>
 
+<p align="center">
+  <img src="docs/filetor-window-v1.png" alt="Filetor with two panes, sidebar and toolbar" width="100%">
+</p>
+
 # Filetor
 
 Filetor is a free, open source dual-pane file manager for macOS, written in Swift and SwiftUI. Two folders side by side, one toolbar you can shape yourself, and a set of tools that macOS Finder does not have.
