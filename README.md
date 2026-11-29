@@ -1,4 +1,4 @@
-<p align="center">
+<p>
   <img src="docs/filetor-social-preview-v3.png" alt="Filetor, a dual-pane file manager for macOS" width="100%">
 </p>
 
@@ -10,7 +10,7 @@ I made it for my own work, where I move and compare files between folders, disks
 
 Filetor also includes the functions of my two other apps, [Konverter](https://github.com/davidpraznik/Konverter) (convert, optimize and clean images) and [Archivator](https://github.com/davidpraznik/Archivator) (compress and extract archives), so that the file work I do as a UX/UI designer happens in one app. Konverter and Archivator remain separate apps.
 
-<p align="center">
+<p>
   <img src="docs/filetor-window-v1.png" alt="Filetor with two panes, sidebar and toolbar" width="100%">
 </p>
 
@@ -18,7 +18,7 @@ Filetor also includes the functions of my two other apps, [Konverter](https://gi
 
 Type what you need in the search field, for example "VectorCraft and Illustrator files from last week" or "photos from last week". Filetor turns the sentence into filters for name, kind, date and size. The searches you repeat most often appear under Try asking. The microphone button listens to your voice, writes the words into the field and stops by itself after a pause. It uses Apple speech recognition in the language of your Mac. AI search is optional and off by default.
 
-<p align="center">
+<p>
   <img src="docs/filetor-ai-search-v4.png" alt="Filetor search field with suggested searches" width="80%">
 </p>
 
@@ -80,7 +80,7 @@ Type what you need in the search field, for example "VectorCraft and Illustrator
 - Tag search also works on network disks and cloud storage, which Spotlight does not index. Filetor scans the current folder and its subfolders instead.
 - Saved searches: search by name, kind (images, design files, PDF, documents, video, folders), extensions, modified date and tag, in a folder you choose. A saved search appears in the sidebar under Searches.
 
-<p align="center">
+<p>
   <img src="docs/filetor-project-folder-v2.png" alt="New Project Folder dialog in Filetor" width="55%">
 </p>
 
@@ -90,7 +90,7 @@ Type what you need in the search field, for example "VectorCraft and Illustrator
 - Actions that do not apply to the current selection are dimmed, for example image tools when no image is selected.
 - If an action has a keyboard shortcut, it is shown next to it.
 
-<p align="center">
+<p>
   <img src="docs/filetor-actions-v2.png" alt="Actions list in Filetor, opened with ⌘K" width="70%">
 </p>
 
@@ -98,7 +98,7 @@ Type what you need in the search field, for example "VectorCraft and Illustrator
 - ⌥⌘K shows all keyboard shortcuts in tabs at the bottom of the window.
 - ⌘F opens a search popup in the style of Actions. Typing filters the current folder, and a sentence is read by the AI when AI search is on.
 
-<p align="center">
+<p>
   <img src="docs/filetor-shortcuts-v4.png" alt="Keyboard shortcuts panel in Filetor" width="100%">
 </p>
 
@@ -110,7 +110,7 @@ Type what you need in the search field, for example "VectorCraft and Illustrator
 
 ## Settings
 
-<p align="center">
+<p>
   <img src="docs/filetor-settings-v6.png" alt="Filetor Settings: Appearance and AI" width="100%">
 </p>
 
@@ -165,7 +165,7 @@ Filetor works on real files: it copies, moves, renames and trashes them. Keep ba
 
 I am David Praznik, a UX/UI and product designer. Filetor started as a tool for my own needs and I am sharing it as it is. It is open source under the MIT licence. If you find a bug or miss something, open an [issue](https://github.com/davidpraznik/Filetor/issues).
 
-<p align="center">
+<p>
   <a href="https://macnative.io/apps/filetor?utm_source=macnative-badge&utm_medium=referral" target="_blank" rel="noopener"><img src="https://macnative.io/badge?kind=listed&theme=default&slug=filetor" alt="Listed on MacNative" width="212" height="58" /></a>
 </p>
 
