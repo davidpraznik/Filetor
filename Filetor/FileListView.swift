@@ -13,6 +13,7 @@ struct FileListView: View {
     @AppStorage("iconPreviews") private var iconPreviews = false
     @AppStorage("themedFolders") private var themedFolders = false
     @AppStorage("folderColor") private var folderColor = "multi"
+    @State private var freeText = ""
     var isActive = false
     var onNewTab: () -> Void = {}
 
@@ -46,6 +47,14 @@ struct FileListView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 7 * scale)
                 .background(isActive ? Color.filetor.opacity(0.16) : Color.primary.opacity(0.025))
+            }
+        }
+        .task(id: pane.currentURL) {
+            while !Task.isCancelled {
+                let url = pane.currentURL
+                let text = await Task.detached(priority: .utility) { Self.readFreeSpace(url) }.value
+                if freeText != text { freeText = text }
+                try? await Task.sleep(for: .seconds(10))
             }
         }
     }
@@ -102,8 +111,9 @@ struct FileListView: View {
         }
     }
 
-    private var freeSpace: String {
-        let v = try? pane.currentURL.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+    /// Reads the free space off the main thread, so a slow or sleeping disk cannot freeze the window.
+    nonisolated private static func readFreeSpace(_ url: URL) -> String {
+        let v = try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
         guard let b = v?.volumeAvailableCapacityForImportantUsage else { return "" }
         return ByteCountFormatter.string(fromByteCount: b, countStyle: .file) + " available"
     }
@@ -128,7 +138,7 @@ struct FileListView: View {
         let selected = pane.selection.count
         let items = total == 1 ? "1 item" : "\(total) items"
         var text = selected > 0 ? "\(selected) of \(items) selected" : items
-        let free = freeSpace
+        let free = freeText
         if !free.isEmpty { text += ", " + free }
         return text
     }

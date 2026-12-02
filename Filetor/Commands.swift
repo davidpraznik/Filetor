@@ -948,6 +948,7 @@ struct ProjectFolderSheet: View {
                             .foregroundStyle(.secondary)
                             .padding(.horizontal, 14 * s).padding(.top, 18 * s)
                     }
+                    ScrollViewReader { proxy in
                     List {
                         ForEach($templates[idx].folders) { $f in
                             HStack(spacing: 8) {
@@ -985,10 +986,19 @@ struct ProjectFolderSheet: View {
                     .scrollContentBackground(.hidden)
                     .environment(\.defaultMinListRowHeight, 0)
                     .padding(.top, templates[idx].folders.isEmpty ? 0 : 7 * s)
+                    .frame(maxHeight: .infinity)
+                    .onChange(of: templates[idx].folders.count) { old, new in
+                        if new > old, let last = templates[idx].folders.last {
+                            withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
+                        }
+                    }
+                    }
                     Button("+ Add folder") {
                         templates[idx].folders.append(ProjectFolder(name: "New Folder"))
                     }
                     .buttonStyle(.plain).foregroundStyle(Color.filetor)
+                    .fixedSize()
+                    .layoutPriority(1)
                     .padding(.leading, 38 * s).padding(.bottom, 12 * s)
                 }
                 .frame(height: 250 * s)
