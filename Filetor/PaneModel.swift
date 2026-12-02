@@ -347,6 +347,33 @@ final class PaneModel: Identifiable {
     /// Re-reads the folder after a change made outside the app, keeping the selection.
     private func refresh() { reload(keepSelection: true) }
 
+    /// Shows an item the app has just created in this folder and selects it, without reading the folder again.
+    func addCreated(_ url: URL) {
+        guard url.deletingLastPathComponent().standardizedFileURL.path == currentURL.standardizedFileURL.path else { return }
+        if !items.contains(where: { $0.url == url }) { items.append(FileItem(url: url)) }
+        selection = [url]
+    }
+
+    /// Re-reads only this pane's folder off the main thread, keeping the selection, then runs `completion`.
+    /// For changes made in the app on a slow (external or network) disk, where a read on the main thread freezes the window.
+    func refreshInBackground(completion: (() -> Void)? = nil) {
+        let dir = currentURL
+        let hidden = showHidden
+        Task { [weak self] in
+            let listing = await Task.detached(priority: .userInitiated) { () -> FolderListing? in
+                guard let urls = try? FileManager.default.contentsOfDirectory(
+                    at: dir,
+                    includingPropertiesForKeys: FileItem.keys,
+                    options: hidden ? [] : [.skipsHiddenFiles]
+                ) else { return nil }
+                return FolderListing(items: urls.map { FileItem(url: $0) }, signature: Self.signature(of: urls))
+            }.value
+            guard let self, self.currentURL == dir else { return }
+            if let listing { self.applyListing(listing) }
+            completion?()
+        }
+    }
+
     /// Re-reads the folder (and the tag view) after a change made in the app, keeping the selection.
     func reloadKeepingSelection() {
         reload(keepSelection: true)
@@ -595,7 +622,8 @@ final class PaneModel: Identifiable {
                     return FolderListing(items: urls.map { FileItem(url: $0) }, signature: sig)
                 }.value
                 guard !Task.isCancelled, self.currentURL == dir else { return }
-                if let listing { self.applyListing(listing) }
+                // A name is being edited: the list stays as it is until the edit ends (the next check picks up the change).
+                if let listing, !self.isRenaming { self.applyListing(listing) }
             }
         }
     }
@@ -635,24 +663,40 @@ final class PaneModel: Identifiable {
     }
 
     @ObservationIgnored private var sizeTask: Task<Void, Never>?
+    /// True while a name is edited in the list of this pane.
+    @ObservationIgnored var isRenaming = false
 
     /// Calculates the total size of every folder in the background when "Calculate all folder sizes" is on.
     private func startFolderSizes() {
         sizeTask?.cancel()
         guard UserDefaults.standard.bool(forKey: "calculateFolderSizes") else { return }
-        let folders = items.filter(\.isDirectory).map(\.url)
+        // Folders whose size is already known keep it: a refresh must not start the whole column again.
+        let folders = items.filter { $0.isDirectory && !$0.sizeCalculated }.map(\.url)
         guard !folders.isEmpty else { return }
         let dir = currentURL
         sizeTask = Task { [weak self] in
+            var found: [URL: Int64] = [:]
+            var lastApplied = ContinuousClock.now
+            // Sizes are shown in batches, not one row after another: every change redraws the list.
+            func apply() {
+                guard let self, self.currentURL == dir, !found.isEmpty else { return }
+                for (url, size) in found {
+                    if let i = self.items.firstIndex(where: { $0.url == url }) {
+                        self.items[i].size = size
+                        self.items[i].sizeCalculated = true
+                    }
+                }
+                found.removeAll()
+                lastApplied = ContinuousClock.now
+            }
             for url in folders {
                 if Task.isCancelled { return }
                 let size = await Task.detached(priority: .utility) { FileTools.size(of: url) }.value
                 if Task.isCancelled { return }
-                guard let self, self.currentURL == dir,
-                      let i = self.items.firstIndex(where: { $0.url == url }) else { continue }
-                self.items[i].size = size
-                self.items[i].sizeCalculated = true
+                found[url] = size
+                if ContinuousClock.now - lastApplied > .seconds(1) { apply() }
             }
+            apply()
         }
     }
 }

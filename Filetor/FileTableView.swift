@@ -2,6 +2,7 @@ import SwiftUI
 import AppKit
 import Quartz
 import QuickLookThumbnailing
+import UniformTypeIdentifiers
 
 /// AppKit file list: flat full-width stripes that run to the bottom, right-aligned Size column and header.
 struct FileTableView: NSViewRepresentable {
@@ -136,7 +137,7 @@ struct FileTableView: NSViewRepresentable {
             // Reloading while a name is being edited would end the edit, so it waits until the edit is over.
             if c.renaming {
                 c.needsReload = true
-            } else if !settingsChanged, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
+            } else if !settingsChanged, app.renameTarget == nil, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
                       let change = Coordinator.blockChange(from: oldItems, to: items) {
                 // A folder was opened or closed in place: its rows slide in or out instead of the list jumping.
                 c.animate(change)
@@ -334,6 +335,7 @@ struct FileTableView: NSViewRepresentable {
             guard let cell = table.view(atColumn: col, row: row, makeIfNecessary: true) as? NSTableCellView,
                   let field = cell.textField else { return }
             renaming = true
+            parent.pane.isRenaming = true
             renameOriginal = items[row].name
             renameShown = field.stringValue
             let hidesExtension = !parent.showExtensions && !(items[row].isDirectory && !items[row].isPackage)
@@ -363,6 +365,7 @@ struct FileTableView: NSViewRepresentable {
         func controlTextDidEndEditing(_ obj: Notification) {
             guard renaming, let field = obj.object as? NSTextField else { return }
             renaming = false
+            parent.pane.isRenaming = false
             let cancelled = (obj.userInfo?["NSTextMovement"] as? Int) == NSTextMovement.cancel.rawValue
             var newName = field.stringValue
             if !renameExtension.isEmpty, !newName.lowercased().hasSuffix(renameExtension.lowercased()) { newName += renameExtension }
@@ -412,6 +415,31 @@ struct FileTableView: NSViewRepresentable {
             return items[row].url as NSURL
         }
 
+        /// Icons are remembered: asking the system for a file's icon reads the disk, and on a slow or sleeping
+        /// external disk that froze the window while rows were drawn. Files share one icon per extension,
+        /// folders and bundles keep their own icon (Desktop, Applications …) but are read once.
+        private static var iconCache: [String: NSImage] = [:]
+
+        static func rowIcon(for item: FileItem) -> NSImage {
+            let key: String
+            if item.isDirectory || item.isPackage || item.isLink {
+                key = "path:" + item.url.path
+            } else {
+                key = "ext:" + item.url.pathExtension.lowercased()
+            }
+            if let cached = iconCache[key] { return cached }
+            let image: NSImage
+            if key.hasPrefix("ext:") {
+                let ext = item.url.pathExtension
+                let type = ext.isEmpty ? UTType.data : (UTType(filenameExtension: ext) ?? .data)
+                image = NSWorkspace.shared.icon(for: type)
+            } else {
+                image = NSWorkspace.shared.icon(forFile: item.url.path)
+            }
+            iconCache[key] = image
+            return image
+        }
+
         func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
             guard let col = tableColumn, row < items.count else { return nil }
             let item = items[row]
@@ -431,7 +459,7 @@ struct FileTableView: NSViewRepresentable {
             case "name":
                 let icon = NSImageView()
                 icon.imageScaling = .scaleProportionallyUpOrDown
-                icon.image = NSWorkspace.shared.icon(forFile: item.url.path)
+                icon.image = Self.rowIcon(for: item)
                 let iconSide = parent.iconSize * s
                 if parent.themed, let style = ThemedFolderIcon.style(for: item) {
                     icon.image = ThemedFolderIcon.image(style.theme, side: iconSide, link: style.link)
@@ -761,6 +789,11 @@ struct FileTableView: NSViewRepresentable {
                     menu.addItem(mi)
                 }
                 return
+            }
+            // A right-click does not pass the tap gesture that makes a pane active, so make this pane the active one
+            // here: the menu commands (New Folder, Rename, Compress …) act on the active pane.
+            if let i = parent.app.groups.firstIndex(where: { $0.current === parent.pane }) {
+                parent.app.activeIndex = i
             }
             let row = table.clickedRow
             if row >= 0, row < items.count, !table.selectedRowIndexes.contains(row) {

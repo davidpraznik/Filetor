@@ -381,23 +381,38 @@ final class AppModel {
 
     func newFolder() {
         let pane = active
-        var name = "Untitled Folder"
-        var n = 2
-        while FileManager.default.fileExists(atPath: pane.currentURL.appending(path: name).path) {
-            name = "Untitled Folder \(n)"
-            n += 1
-        }
-        do {
-            let folderURL = pane.currentURL.appending(path: name)
-            try FileManager.default.createDirectory(at: folderURL, withIntermediateDirectories: false)
-            let steps = Self.createdSteps(folderURL)
-            pushUndo("New Folder", undo: steps.undo, redo: steps.redo)
-            refresh()
-            let created = pane.items.filter { $0.name == name }.map(\.id)
-            pane.selection = Set(created)
-            if let url = created.first { beginRename([url]) }
-        } catch {
-            alert = error.localizedDescription
+        let dir = pane.currentURL
+        // The disk work runs off the main thread: an external disk that is waking up can take seconds,
+        // and the window must stay usable meanwhile.
+        Task { [weak self, weak pane] in
+            let result = await Task.detached(priority: .userInitiated) { () -> Result<URL, Error> in
+                let fm = FileManager.default
+                var name = "Untitled Folder"
+                var n = 2
+                while fm.fileExists(atPath: dir.appending(path: name).path) {
+                    name = "Untitled Folder \(n)"
+                    n += 1
+                }
+                let url = dir.appending(path: name, directoryHint: .isDirectory)
+                do {
+                    try fm.createDirectory(at: url, withIntermediateDirectories: false)
+                    return .success(url)
+                } catch {
+                    return .failure(error)
+                }
+            }.value
+            guard let self, let pane else { return }
+            switch result {
+            case .failure(let error):
+                self.alert = error.localizedDescription
+            case .success(let url):
+                let steps = Self.createdSteps(url)
+                self.pushUndo("New Folder", undo: steps.undo, redo: steps.redo)
+                // The rename is set first, so the list shows the new row without the slide-in animation
+                // (an animation that is still running removes the row, and the edit field with it).
+                self.beginRename([url])
+                pane.addCreated(url)
+            }
         }
     }
 
