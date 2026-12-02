@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct ContentView: View {
     let app: AppModel
@@ -58,6 +59,7 @@ struct ContentView: View {
                     }
             }
             .ignoresSafeArea(.container, edges: .top)
+            .onDrop(of: [.text], delegate: RemoveFavoriteDropDelegate(app: app))
         }
         .overlay(alignment: .bottom) {
             if app.showShortcuts {

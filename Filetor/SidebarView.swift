@@ -33,6 +33,8 @@ struct SidebarView: View {
     @State private var liveOrder: [String]?
     @State private var draggingFavorite: URL?
     @State private var hoveredHeader: String?
+    /// The sidebar in window coordinates, to tell whether a drag of a favorite ended outside it.
+    @State private var sidebarFrame: CGRect = .zero
 
     /// Sections that can be dragged; Locations holds Cloud, Disks and Network.
     private static let allSections = ["Favorites", "Locations", "Searches", "Tags"]
@@ -90,10 +92,25 @@ struct SidebarView: View {
         Task { @MainActor in
             while NSEvent.pressedMouseButtons != 0 { try? await Task.sleep(for: .milliseconds(100)) }
             try? await Task.sleep(for: .milliseconds(150))
+            // A favorite dragged out of the sidebar and let go is removed from Favorites (a drop inside the
+            // sidebar has already cleared the drag state).
+            if let fav = app.draggingFavorite, !pointerInSidebar() {
+                app.removeFavoriteWithPoof(fav)
+            }
+            app.draggingFavorite = nil
             draggingSection = nil
             draggingFavorite = nil
             draggingLocation = nil
         }
+    }
+
+    /// True when the mouse is over the sidebar (also when its position is not known, so nothing is removed by mistake).
+    private func pointerInSidebar() -> Bool {
+        guard sidebarFrame != .zero,
+              let window = NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible }),
+              let height = window.contentView?.bounds.height else { return true }
+        let p = window.convertPoint(fromScreen: NSEvent.mouseLocation)
+        return sidebarFrame.contains(CGPoint(x: p.x, y: height - p.y))
     }
 
     private func dragCard(_ text: String) -> some View {
@@ -278,6 +295,7 @@ struct SidebarView: View {
         .scrollContentBackground(.hidden)
         .contextMenu { sectionsMenu }
         .background(Color.primary.opacity(0.04))
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { sidebarFrame = $0 }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didMountNotification)) { _ in tick += 1 }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didUnmountNotification)) { _ in tick += 1 }
     }
@@ -529,12 +547,15 @@ struct FavoriteRowModifier<Card: View>: ViewModifier {
             content
                 .onDrag {
                     dragging = url
+                    app.draggingFavorite = url
                     onDragStart()
-                    return NSItemProvider(object: url as NSURL)
+                    // Plain text, like the Locations rows: a file URL made macOS treat the drag as a file drag,
+                    // and it froze when the pointer crossed the window edge.
+                    return NSItemProvider(object: ("filetor-favorite:" + url.path) as NSString)
                 } preview: {
                     card
                 }
-                .onDrop(of: [.fileURL], delegate: FavoriteRowDropDelegate(url: url, dragging: $dragging, app: app))
+                .onDrop(of: [.fileURL, .text], delegate: FavoriteRowDropDelegate(url: url, dragging: $dragging, app: app))
                 .contextMenu {
                     Button("Remove from Favorites") { app.favorites.remove(url) }
                 }
@@ -562,7 +583,7 @@ struct FavoriteRowDropDelegate: DropDelegate {
     @Binding var dragging: URL?
     let app: AppModel
 
-    func validateDrop(info: DropInfo) -> Bool { info.hasItemsConforming(to: [.fileURL]) }
+    func validateDrop(info: DropInfo) -> Bool { dragging != nil || info.hasItemsConforming(to: [.fileURL]) }
 
     func dropEntered(info: DropInfo) {
         guard let d = dragging, d != url else { return }
@@ -591,7 +612,7 @@ struct SectionDropDelegate: DropDelegate {
     let favorites: FavoritesStore
 
     func validateDrop(info: DropInfo) -> Bool {
-        dragging != nil || (acceptsURLs && info.hasItemsConforming(to: [.fileURL]))
+        dragging != nil || draggingFavorite != nil || (acceptsURLs && info.hasItemsConforming(to: [.fileURL]))
     }
 
     func dropEntered(info: DropInfo) {
@@ -631,6 +652,22 @@ struct LocationRowDropDelegate: DropDelegate {
 
     func performDrop(info: DropInfo) -> Bool {
         dragging = nil
+        return true
+    }
+}
+
+/// Dropping a favorite anywhere outside the sidebar (on the panes or the toolbar) removes it from Favorites.
+/// The drop is accepted so the dragged card does not slide back before it disappears.
+struct RemoveFavoriteDropDelegate: DropDelegate {
+    let app: AppModel
+
+    func validateDrop(info: DropInfo) -> Bool { app.draggingFavorite != nil }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }
+
+    func performDrop(info: DropInfo) -> Bool {
+        guard let fav = app.draggingFavorite else { return false }
+        app.removeFavoriteWithPoof(fav)
         return true
     }
 }

@@ -100,6 +100,15 @@ final class AppModel {
     let updater = UpdateChecker()
     /// Files collected in the sidebar Drop Stack.
     var dropStack: [URL] = []
+    /// The favorite being dragged out of the sidebar (set while the drag lasts).
+    var draggingFavorite: URL?
+
+    /// Removes a favorite with the macOS "poof" at the mouse position, like dragging an item off the Dock or a Finder sidebar.
+    func removeFavoriteWithPoof(_ url: URL) {
+        draggingFavorite = nil
+        NSAnimationEffect.poof.show(centeredAt: NSEvent.mouseLocation, size: .zero)
+        withAnimation(.easeInOut(duration: 0.22)) { favorites.remove(url) }
+    }
     var alert: String?
     /// Items waiting for the "Delete Immediately?" confirmation.
     var pendingDelete: [URL]?

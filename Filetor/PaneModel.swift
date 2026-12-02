@@ -674,11 +674,11 @@ final class PaneModel: Identifiable {
         let folders = items.filter { $0.isDirectory && !$0.sizeCalculated }.map(\.url)
         guard !folders.isEmpty else { return }
         let dir = currentURL
-        sizeTask = Task { [weak self] in
+        sizeTask = Task { @MainActor [weak self] in
             var found: [URL: Int64] = [:]
             var lastApplied = ContinuousClock.now
             // Sizes are shown in batches, not one row after another: every change redraws the list.
-            func apply() {
+            @MainActor func apply() {
                 guard let self, self.currentURL == dir, !found.isEmpty else { return }
                 for (url, size) in found {
                     if let i = self.items.firstIndex(where: { $0.url == url }) {
