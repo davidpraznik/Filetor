@@ -119,7 +119,11 @@ struct FileTableView: NSViewRepresentable {
         // A larger icon makes the row taller. At the default size the rows stay as they were.
         // The row grows with the icon and keeps some air above and below: 8 pt at the default size, 0.4 pt more per extra point.
         let rowPadding = 8 + max(0, iconSize - 17) * 0.4
-        table.rowHeight = max((compact ? 20 : 25) * scale, iconSize > 17 ? (iconSize + rowPadding) * scale : 0)
+        let rowHeight = max((compact ? 20 : 25) * scale, iconSize > 17 ? (iconSize + rowPadding) * scale : 0)
+        if table.rowHeight != rowHeight {
+            table.rowHeight = rowHeight
+            table.needsDisplay = true
+        }
 
         c.syncing = true
         if let first = sortOrder.first {
@@ -968,6 +972,11 @@ struct FileTableView: NSViewRepresentable {
 /// Table that handles the space bar as Quick Look, like Finder.
 final class QLTableView: NSTableView {
     weak var qlSource: FileTableView.Coordinator?
+
+    // The override bypasses AppKit's optimized drawing path for the striped background.
+    override func drawBackground(inClipRect clipRect: NSRect) {
+        super.drawBackground(inClipRect: clipRect)
+    }
 
     @objc func copy(_ sender: Any?) { qlSource?.copySelection() }
     @objc func paste(_ sender: Any?) { qlSource?.pasteHere() }
