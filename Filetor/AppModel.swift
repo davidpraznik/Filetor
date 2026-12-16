@@ -40,6 +40,8 @@ final class PaneGroup {
 
 @Observable
 final class AppModel {
+    static let dropStackSection = "Drop Stack"
+
     let groups = [PaneGroup(), PaneGroup()]
     var activeIndex = 0
     var dual = UserDefaults.standard.object(forKey: "startDual") as? Bool ?? true
@@ -47,6 +49,11 @@ final class AppModel {
     let toolbarModel = ToolbarModel()
     var sidebarVisibility: NavigationSplitViewVisibility =
         (UserDefaults.standard.object(forKey: "showSidebar") as? Bool ?? true) ? .all : .detailOnly
+
+    func isDropStackVisible(hiddenSections: String = UserDefaults.standard.string(forKey: "hiddenSidebarSections") ?? "") -> Bool {
+        sidebarVisibility != .detailOnly && !hiddenSections.split(separator: ",").contains(Substring(Self.dropStackSection))
+    }
+
     var showCustomize = false
     var showSettings = false
     /// Page to open when Settings is shown from somewhere else (nil = the last one).
@@ -100,6 +107,7 @@ final class AppModel {
     let updater = UpdateChecker()
     /// Files collected in the sidebar Drop Stack.
     var dropStack: [URL] = []
+    private(set) var dropStackFocusRequest = 0
     /// The favorite being dragged out of the sidebar (set while the drag lasts).
     var draggingFavorite: URL?
 
@@ -219,11 +227,37 @@ final class AppModel {
             let sel = i < selected.count ? selected[i] : 0
             groups[i].selected = min(max(sel, 0), urls.count - 1)
         }
-        if let a = data["active"] as? Int, groups.indices.contains(a) { activeIndex = a }
+        if dual, let a = data["active"] as? Int, groups.indices.contains(a) { activeIndex = a }
     }
 
     var activeGroup: PaneGroup { groups[activeIndex] }
     var active: PaneModel { activeGroup.current }
+
+    func focusOtherPane(from pane: PaneModel) -> Bool {
+        guard dual, let index = groups.firstIndex(where: { $0.current === pane }) else { return false }
+        activeIndex = index == 0 ? 1 : 0
+        active.fileAreaFocusRequest += 1
+        return true
+    }
+
+    func focusActiveFileArea() -> Bool {
+        guard !showSearchPopup, !showPalette, !showGoTo, !showTransfers else { return false }
+        active.fileAreaFocusRequest += 1
+        return true
+    }
+
+    func focusDropStack(from pane: PaneModel) -> Bool {
+        guard active === pane, isDropStackVisible() else { return false }
+        dropStackFocusRequest += 1
+        return true
+    }
+
+    func dismissFileOverlay(_ isPresented: ReferenceWritableKeyPath<AppModel, Bool>) {
+        self[keyPath: isPresented] = false
+        DispatchQueue.main.async {
+            _ = self.focusActiveFileArea()
+        }
+    }
 
     func newTab() { activeGroup.newTab() }
 

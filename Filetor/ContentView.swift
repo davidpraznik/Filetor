@@ -132,11 +132,11 @@ struct ContentView: View {
                 if app.showTransfers {
                     Button("Close Transfers") { app.showTransfers = false }.keyboardShortcut(.escape, modifiers: [])
                 } else if app.showPalette {
-                    Button("Close Palette") { app.showPalette = false }.keyboardShortcut(.escape, modifiers: [])
+                    Button("Close Palette") { app.dismissFileOverlay(\.showPalette) }.keyboardShortcut(.escape, modifiers: [])
                 } else if app.showGoTo {
-                    Button("Close Go to Folder") { app.showGoTo = false }.keyboardShortcut(.escape, modifiers: [])
+                    Button("Close Go to Folder") { app.dismissFileOverlay(\.showGoTo) }.keyboardShortcut(.escape, modifiers: [])
                 } else if app.showSearchPopup {
-                    Button("Close Search") { app.showSearchPopup = false }.keyboardShortcut(.escape, modifiers: [])
+                    Button("Close Search") { app.dismissFileOverlay(\.showSearchPopup) }.keyboardShortcut(.escape, modifiers: [])
                 } else if app.showShortcuts {
                     Button("Close Shortcuts") { app.showShortcuts = false }.keyboardShortcut(.escape, modifiers: [])
                 }
@@ -271,6 +271,7 @@ struct TabStrip: View {
 struct DualPaneView: View {
     let app: AppModel
     @State private var ratio: Double = 0.5
+    @State private var requestedInitialFocus = false
 
     private let handle: CGFloat = 7
     private let minPane: CGFloat = 280
@@ -305,6 +306,13 @@ struct DualPaneView: View {
                 .coordinateSpace(name: "dualSplit")
             } else {
                 PaneContainer(app: app, index: 0)
+            }
+        }
+        .onAppear {
+            guard !requestedInitialFocus else { return }
+            requestedInitialFocus = true
+            DispatchQueue.main.async {
+                app.active.fileAreaFocusRequest += 1
             }
         }
     }
