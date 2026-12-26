@@ -441,6 +441,10 @@ struct CustomizeSheet: View {
 
     private var model: ToolbarModel { app.toolbarModel }
 
+    /// Where a dragged button would land: before this entry, or at the end of the toolbar.
+    @State private var dropBefore: UUID?
+    @State private var dropAtEnd = false
+
     var body: some View {
         @Bindable var tb = app.toolbarModel
         let s = UIScale.value(textSize)
@@ -474,7 +478,7 @@ struct CustomizeSheet: View {
             .dropDestination(for: String.self) { items, _ in
                 if let p = items.first { model.drop(p, before: nil) }
                 return true
-            }
+            } isTargeted: { dropAtEnd = $0 }
 
             HStack(spacing: 12) {
                 Text("Show")
@@ -577,10 +581,23 @@ struct CustomizeSheet: View {
 
     private func stripCell(_ entry: ToolbarEntry, _ s: CGFloat) -> some View {
         cell(entry.kind, s)
+            .overlay(alignment: .leading) {
+                if dropBefore == entry.id { dropLine(s).offset(x: -1) }
+            }
+            .overlay(alignment: .trailing) {
+                if dropAtEnd, dropBefore == nil, entry.id == model.entries.last?.id { dropLine(s).offset(x: 1) }
+            }
             .draggable("move:" + entry.id.uuidString)
             .dropDestination(for: String.self) { items, _ in
+                dropBefore = nil
                 if let p = items.first { model.drop(p, before: entry.id) }
                 return true
+            } isTargeted: { over in
+                if over { dropBefore = entry.id } else if dropBefore == entry.id { dropBefore = nil }
             }
+    }
+
+    private func dropLine(_ s: CGFloat) -> some View {
+        Capsule().fill(Color.filetor).frame(width: 2, height: 60 * s)
     }
 }

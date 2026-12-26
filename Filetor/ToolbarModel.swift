@@ -107,7 +107,7 @@ enum ToolCatalog {
     ]
 
     static let defaultKinds: [String] = [
-        "sidebar", "backfwd", "title", "flex", "airdrop", "dropStack", "terminal", "touch", "customize", "reload",
+        "sidebar", "backfwd", "dropStack", "space", "title", "flex", "airdrop", "terminal", "touch", "customize", "reload",
         "newFolder", "copyPath", "connect", "swap", "view", "dual", "search",
     ]
 }

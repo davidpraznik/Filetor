@@ -46,7 +46,7 @@ Type what you need in the search field, for example "VectorCraft and Illustrator
 
 **Moving files**
 - Drag and drop between the panes, the sidebar and the Drop Stack. Copy by default, hold Command to move.
-- Drop Stack collects files from different folders. It is a small window that opens from its toolbar button, or by itself while you drag files, and can be moved anywhere. You can also add files to it from the right-click menu.
+- Drop Stack collects files from different folders. It is a small window that opens from its toolbar button and can be moved anywhere. It can also open by itself while you drag files (Settings > Window, off by default). You can also add files to it from the right-click menu.
 - Copy to Other Pane, Move to Other Pane, Copy to… and Move to… with a progress indicator and conflict handling.
 - Undo and redo (⌘Z, ⇧⌘Z) for rename, move to Trash, new file or folder, copy and move.
 - Rename in the row, like in Finder.

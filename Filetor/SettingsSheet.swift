@@ -43,6 +43,7 @@ struct SettingsSheet: View {
     @AppStorage("foldersFirst") private var foldersFirst = true
     @AppStorage("calculateFolderSizes") private var calcFolderSizes = false
     @AppStorage("statusBar") private var statusBar = true
+    @AppStorage("dropStackOpensOnDrag") private var dropStackOpensOnDrag = false
     @AppStorage("startDual") private var startDual = true
     @AppStorage("dragAction") private var dragAction = 0
     @AppStorage("showSidebar") private var showSidebar = true
@@ -461,7 +462,8 @@ struct SettingsSheet: View {
             group {
                 switchRow("Show item count and free space", isOn: $statusBar)
                 switchRow("Show sidebar", isOn: $showSidebar)
-                switchRow("Show info panel", isOn: $am.showInfo, last: true)
+                switchRow("Show info panel", isOn: $am.showInfo)
+                switchRow("Open Drop Stack when dragging files", isOn: $dropStackOpensOnDrag, last: true)
             }
             group("Sidebar sections") {
                 let items: [(id: String, title: String)] = [

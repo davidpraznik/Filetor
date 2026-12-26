@@ -195,7 +195,8 @@ final class DropStackWindow {
         panel.setFrame(frame, display: true)
     }
 
-    /// Opens the window when files are dragged over Filetor and closes it again if nothing was dropped into it.
+    /// When turned on in Settings > Window, opens the window while files are dragged over Filetor
+    /// and closes it again if nothing was dropped into it.
     private func watchDrags() {
         guard watcher == nil else { return }
         watcher = Task { [weak self] in
@@ -207,7 +208,8 @@ final class DropStackWindow {
                 guard let self else { return }
                 if NSEvent.pressedMouseButtons & 1 != 0 {
                     let change = board.changeCount
-                    if change != idle, change != handled, self.panel == nil,
+                    if UserDefaults.standard.bool(forKey: "dropStackOpensOnDrag"),
+                       change != idle, change != handled, self.panel == nil,
                        let window = self.windowView?.window, window.frame.contains(NSEvent.mouseLocation),
                        board.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) {
                         handled = change
